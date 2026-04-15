@@ -8,33 +8,35 @@ import re
 from flask import Flask
 from threading import Thread
 
-# ================== TOKEN (BEZ GITHUB LEAK) ==================
+# ================== TOKEN ==================
 TOKEN = os.getenv("TOKEN")
 
-if TOKEN is None:
-    print("❌ BRAK TOKENA! Ustaw ENV TOKEN na Renderze.")
+if not TOKEN:
+    print("BRAK TOKENA w ENV!")
     exit()
 
 OWNER_ID = 1403808762464047249
 
-# ================== FLASK KEEP ALIVE ==================
+# ================== FLASK ==================
 app = Flask("")
 
 @app.route("/")
 def home():
     return "Bot działa"
 
+# 🔥 POPRAWKA POD RENDER (PORT DYNAMICZNY)
+port = int(os.environ.get("PORT", 8080))
+
 def run():
-    app.run(host="0.0.0.0", port=8080)
+    app.run(host="0.0.0.0", port=port)
 
 Thread(target=run).start()
 
-# ================== INTENTS ==================
+# ================== DISCORD INTENTS ==================
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
 
-# ================== BOT ==================
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 start_time = time.time()
@@ -42,16 +44,14 @@ start_time = time.time()
 # ================== DATA ==================
 money = {}
 xp = {}
-daily = {}
+
+def get_money(uid):
+    return money.get(uid, 0)
 
 # ================== READY ==================
 @bot.event
 async def on_ready():
     print(f"Zalogowano jako {bot.user}")
-
-# ================== HELPERS ==================
-def get_money(uid):
-    return money.get(uid, 0)
 
 # ================== ON MESSAGE ==================
 @bot.event
@@ -61,7 +61,6 @@ async def on_message(message):
 
     uid = str(message.author.id)
 
-    # XP system
     xp[uid] = xp.get(uid, 0) + 5
 
     # anti link
@@ -77,7 +76,6 @@ async def on_message(message):
     await bot.process_commands(message)
 
 # ================== KOMENDY ==================
-
 @bot.command()
 async def work(ctx):
     earn = random.randint(10, 100)
@@ -86,17 +84,9 @@ async def work(ctx):
     await ctx.send(f"💰 +{earn}$")
 
 @bot.command()
-async def saldo(ctx, member: discord.Member = None):
-    member = member or ctx.author
-    uid = str(member.id)
-    await ctx.send(f"{member.name}: {get_money(uid)}$")
-
-@bot.command()
-async def daily(ctx):
+async def saldo(ctx):
     uid = str(ctx.author.id)
-    reward = random.randint(50, 150)
-    money[uid] = get_money(uid) + reward
-    await ctx.send(f"🎁 Daily +{reward}$")
+    await ctx.send(f"{ctx.author.name}: {get_money(uid)}$")
 
 @bot.command()
 async def ping(ctx):
@@ -105,14 +95,14 @@ async def ping(ctx):
 @bot.command()
 async def uptime(ctx):
     up = int(time.time() - start_time)
-    await ctx.send(f"⏱️ Uptime: {up}s")
+    await ctx.send(f"⏱️ {up}s")
 
 # ================== OWNER ==================
 @bot.command()
 async def status(ctx):
     if ctx.author.id != OWNER_ID:
         return
-    await ctx.send("🟢 Bot działa poprawnie")
+    await ctx.send("🟢 Bot działa")
 
 # ================== START ==================
 bot.run(TOKEN)
